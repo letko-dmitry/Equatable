@@ -57,10 +57,20 @@ let package = Package(
                 .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax"),
+                .target(name: "Equatable"),
                 .target(name: "EquatableMacros")
             ],
             path: "Sources/Tests",
             swiftSettings: .default
+        ),
+        // Default MainActor isolation (SE-0466), which new Xcode app targets turn on: the expansion has to compile there too.
+        .testTarget(
+            name: "EquatableIsolationTests",
+            dependencies: [
+                .target(name: "Equatable")
+            ],
+            path: "Sources/IsolationTests",
+            swiftSettings: .default + [.defaultIsolation(MainActor.self)]
         )
     ]
 )
