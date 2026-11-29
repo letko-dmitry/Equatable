@@ -5,16 +5,19 @@
 //  Created by Dzmitry Letko on 29/09/2026.
 //
 
-#if canImport(EquatableMacros)
-import EquatableMacros
 import SwiftSyntax
 import SwiftSyntaxMacroExpansion
 import SwiftSyntaxMacrosGenericTestSupport
 import SwiftSyntaxMacrosTestSupport
 import XCTest
 
+#if canImport(EquatableMacros)
+import EquatableMacros
+#endif
+
 final class EquatableTests: XCTestCase {
-    func testStoredProperties() {
+    func testStoredProperties() throws {
+        #if canImport(EquatableMacros)
         assertMacroExpansion(
             """
             @Equatable
@@ -58,9 +61,13 @@ final class EquatableTests: XCTestCase {
             """,
             macroSpecs: newConformance
         )
+        #else
+        throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
     }
 
-    func testActor() {
+    func testActor() throws {
+        #if canImport(EquatableMacros)
         assertMacroExpansion(
             """
             @Equatable
@@ -88,9 +95,13 @@ final class EquatableTests: XCTestCase {
             """,
             macroSpecs: newConformance
         )
+        #else
+        throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
     }
 
-    func testDeclaredConformance() {
+    func testDeclaredConformance() throws {
+        #if canImport(EquatableMacros)
         assertMacroExpansion(
             """
             @Equatable
@@ -109,9 +120,13 @@ final class EquatableTests: XCTestCase {
             """,
             macroSpecs: existingConformance
         )
+        #else
+        throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
     }
 
-    func testInheritedConformance() {
+    func testInheritedConformance() throws {
+        #if canImport(EquatableMacros)
         assertMacroExpansion(
             """
             @Equatable
@@ -131,9 +146,13 @@ final class EquatableTests: XCTestCase {
             ],
             macroSpecs: existingConformance
         )
+        #else
+        throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
     }
 
-    func testNonFinalClass() {
+    func testNonFinalClass() throws {
+        #if canImport(EquatableMacros)
         assertMacroExpansion(
             """
             @Equatable
@@ -161,9 +180,13 @@ final class EquatableTests: XCTestCase {
             }
             """
         )
+        #else
+        throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
     }
 
-    func testStruct() {
+    func testStruct() throws {
+        #if canImport(EquatableMacros)
         assertMacroExpansion(
             """
             @Equatable
@@ -183,9 +206,13 @@ final class EquatableTests: XCTestCase {
             ],
             macroSpecs: newConformance
         )
+        #else
+        throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
     }
 
-    func testActorVar() {
+    func testActorVar() throws {
+        #if canImport(EquatableMacros)
         assertMacroExpansion(
             """
             @Equatable
@@ -203,8 +230,13 @@ final class EquatableTests: XCTestCase {
             ],
             macroSpecs: newConformance
         )
+        #else
+        throw XCTSkip("macros are only supported when running tests for the host platform")
+        #endif
     }
 }
+
+#if canImport(EquatableMacros)
 
 // MARK: - private
 /// The compiler passes `Equatable` unless the type lists it, inherits it from a superclass, or gets it from an extension.
