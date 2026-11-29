@@ -1,8 +1,7 @@
 // swift-tools-version: 6.2
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
-import PackageDescription
 import CompilerPluginSupport
+import PackageDescription
 
 let package = Package(
     name: "Equatable",
@@ -33,7 +32,7 @@ let package = Package(
                 .product(name: "SwiftDiagnostics", package: "swift-syntax")
             ],
             path: "Sources/Macros",
-            swiftSettings: .`default`
+            swiftSettings: .default
         ),
         .target(
             name: "Equatable",
@@ -41,7 +40,7 @@ let package = Package(
                 .target(name: "EquatableMacros")
             ],
             path: "Sources/Equatable",
-            swiftSettings: .`default`
+            swiftSettings: .default
         ),
         .executableTarget(
             name: "EquatablePlaygound",
@@ -49,7 +48,7 @@ let package = Package(
                 "Equatable"
             ],
             path: "Sources/Playground",
-            swiftSettings: .`default`
+            swiftSettings: .default
         ),
         .testTarget(
             name: "EquatableTests",
@@ -61,7 +60,7 @@ let package = Package(
                 .target(name: "EquatableMacros")
             ],
             path: "Sources/Tests",
-            swiftSettings: .`default`
+            swiftSettings: .default
         )
     ]
 )

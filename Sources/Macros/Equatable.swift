@@ -13,22 +13,7 @@ import SwiftSyntaxBuilder
 
 public enum Equatable: ExtensionMacro {
     public static func expansion(of node: SwiftSyntax.AttributeSyntax, attachedTo declaration: some SwiftSyntax.DeclGroupSyntax, providingExtensionsOf type: some SwiftSyntax.TypeSyntaxProtocol, conformingTo protocols: [SwiftSyntax.TypeSyntax], in context: some SwiftSyntaxMacros.MacroExpansionContext) throws -> [SwiftSyntax.ExtensionDeclSyntax] {
-        if let classDecl = declaration.as(ClassDeclSyntax.self), !classDecl.modifiers.contains(.final) {
-            let message = MacroExpansionErrorMessage("`@Equatable` can only be applied to a final class, since `==` inherited by a subclass would ignore the subclass's properties")
-            let fixIts = classDecl.modifiers.contains(.open) ? [] : [finalFixIt(for: classDecl)]
-
-            context.diagnose(Diagnostic(node: classDecl.classKeyword, message: message, fixIts: fixIts))
-
-            return []
-        }
-
-        guard declaration.is(ClassDeclSyntax.self) || declaration.is(ActorDeclSyntax.self) else {
-            let message = MacroExpansionErrorMessage("`@Equatable` can only be applied to a final class or an actor; structs and enums get a synthesized `==` by conforming to `Equatable`")
-
-            context.diagnose(Diagnostic(node: node, message: message))
-
-            return []
-        }
+        guard validatePlacement(of: declaration, at: node, in: context) else { return [] }
 
         let type = type.trimmed
 
@@ -58,45 +43,70 @@ public enum Equatable: ExtensionMacro {
             guard isolated.isEmpty else { return [] }
         }
 
-        let modifierKeywords: [TokenKind: TokenKind] = [
-            .keyword(.public): .keyword(.public),
-            .keyword(.package): .keyword(.package),
-            .keyword(.private): .keyword(.fileprivate),
-            .keyword(.fileprivate): .keyword(.fileprivate)
-        ]
-        
-        let modifiers = DeclModifierListSyntax {
-            declaration.modifiers.compactMap { modifier in
-                modifierKeywords[modifier.name.tokenKind].map { tokenKind in
-                    DeclModifierSyntax(name: TokenSyntax(tokenKind, leadingTrivia: .newline, trailingTrivia: .space, presence: .present))
-                }
-            }
-        }
+        let properties = variables
+            .flatMap(\.bindings)
+            .filter(\.isStored)
+            .compactMap { $0.pattern.as(IdentifierPatternSyntax.self) }
+            .map(\.identifier.text)
 
         return try [
             ExtensionDeclSyntax("extension \(type)\(raw: protocols.isEmpty ? "" : ": Equatable")") {
-                try FunctionDeclSyntax("\(modifiers)static func == (lhs: \(type), rhs: \(type)) -> Bool") {
-                    let properties = variables
-                        .flatMap(\.bindings)
-                        .filter(\.isStored)
-                        .compactMap { $0.pattern.as(IdentifierPatternSyntax.self) }
-                        .map { $0.identifier.text }
-                    
+                try FunctionDeclSyntax("\(accessModifiers(of: declaration))static func == (lhs: \(type), rhs: \(type)) -> Bool") {
                     if properties.isEmpty {
                         "lhs === rhs"
                     } else {
                         "if lhs === rhs { return true }\n\n"
-                        "return \(raw: properties.map { "lhs.\($0) == rhs.\($0)" }.joined(separator: " &&\n"))"
+                        "return \(raw: properties.lazy.map { "lhs.\($0) == rhs.\($0)" }.joined(separator: " &&\n"))"
                     }
                 }
             }
         ]
-
     }
 }
 
 // MARK: - private
 private extension Equatable {
+    static func validatePlacement(of declaration: some DeclGroupSyntax, at node: AttributeSyntax, in context: some MacroExpansionContext) -> Bool {
+        if let classDecl = declaration.as(ClassDeclSyntax.self), !classDecl.modifiers.contains(.final) {
+            let message = MacroExpansionErrorMessage("`@Equatable` can only be applied to a final class, since `==` inherited by a subclass would ignore the subclass's properties")
+            let fixIts = classDecl.modifiers.contains(.open) ? [] : [finalFixIt(for: classDecl)]
+
+            context.diagnose(Diagnostic(node: classDecl.classKeyword, message: message, fixIts: fixIts))
+
+            return false
+        }
+
+        guard declaration.is(ClassDeclSyntax.self) || declaration.is(ActorDeclSyntax.self) else {
+            let message = MacroExpansionErrorMessage(
+                "`@Equatable` can only be applied to a final class or an actor; structs and enums get a synthesized `==` by conforming to `Equatable`"
+            )
+
+            context.diagnose(Diagnostic(node: node, message: message))
+
+            return false
+        }
+
+        return true
+    }
+
+    static func accessModifiers(of declaration: some DeclGroupSyntax) -> DeclModifierListSyntax {
+        // `private` becomes `fileprivate`: a `private` `==` would be less visible than the conformance it implements.
+        let keywords: [TokenKind: TokenKind] = [
+            .keyword(.public): .keyword(.public),
+            .keyword(.package): .keyword(.package),
+            .keyword(.private): .keyword(.fileprivate),
+            .keyword(.fileprivate): .keyword(.fileprivate)
+        ]
+
+        return DeclModifierListSyntax {
+            declaration.modifiers.compactMap { modifier in
+                keywords[modifier.name.tokenKind].map { tokenKind in
+                    DeclModifierSyntax(name: TokenSyntax(tokenKind, leadingTrivia: .newline, trailingTrivia: .space, presence: .present))
+                }
+            }
+        }
+    }
+
     static func finalFixIt(for classDecl: ClassDeclSyntax) -> FixIt {
         var finalClassDecl = classDecl
         finalClassDecl.modifiers.append(DeclModifierSyntax(name: .keyword(.final, leadingTrivia: classDecl.classKeyword.leadingTrivia, trailingTrivia: .space)))
@@ -117,7 +127,6 @@ private extension DeclModifierListSyntax {
 
 // MARK: - private
 private extension PatternBindingSyntax {
-    /// A stored property has no accessors or only `willSet`/`didSet` observers.
     var isStored: Bool {
         switch accessorBlock?.accessors {
         case nil: true
@@ -133,4 +142,3 @@ private extension InheritedTypeSyntax {
         ["Equatable", "Swift.Equatable"].contains(type.trimmedDescription)
     }
 }
-

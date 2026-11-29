@@ -123,7 +123,11 @@ final class EquatableTests: XCTestCase {
             }
             """,
             diagnostics: [
-                DiagnosticSpec(message: "`Model` conforms to `Equatable` through a superclass or an extension; `@Equatable` only implements `==` for `Equatable` declared on the type itself", line: 1, column: 1)
+                DiagnosticSpec(
+                    message: "`Model` conforms to `Equatable` through a superclass or an extension; `@Equatable` only implements `==` for `Equatable` declared on the type itself",
+                    line: 1,
+                    column: 1
+                )
             ],
             macroSpecs: existingConformance
         )
@@ -171,7 +175,11 @@ final class EquatableTests: XCTestCase {
             }
             """,
             diagnostics: [
-                DiagnosticSpec(message: "`@Equatable` can only be applied to a final class or an actor; structs and enums get a synthesized `==` by conforming to `Equatable`", line: 1, column: 1)
+                DiagnosticSpec(
+                    message: "`@Equatable` can only be applied to a final class or an actor; structs and enums get a synthesized `==` by conforming to `Equatable`",
+                    line: 1,
+                    column: 1
+                )
             ],
             macroSpecs: newConformance
         )

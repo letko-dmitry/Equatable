@@ -1,5 +1,5 @@
 //
-//  Macros.swift
+//  Equatable.swift
 //  Equatable
 //
 //  Created by Dzmitry Letko on 17/02/2025.
