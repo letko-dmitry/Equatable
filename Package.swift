@@ -43,7 +43,7 @@ let package = Package(
             swiftSettings: .default
         ),
         .executableTarget(
-            name: "EquatablePlaygound",
+            name: "EquatablePlayground",
             dependencies: [
                 "Equatable"
             ],
