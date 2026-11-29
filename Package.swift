@@ -61,7 +61,8 @@ let package = Package(
                 .target(name: "EquatableMacros")
             ],
             path: "Sources/Tests",
-            swiftSettings: .default
+            // An expansion that makes strict memory safety warn, as reading `nonisolated(unsafe)` without `unsafe` does, fails the build.
+            swiftSettings: .default + [.treatWarning("StrictMemorySafety", as: .error)]
         ),
         // Default MainActor isolation (SE-0466), which new Xcode app targets turn on: the expansion has to compile there too.
         .testTarget(

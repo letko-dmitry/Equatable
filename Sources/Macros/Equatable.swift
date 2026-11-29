@@ -56,7 +56,7 @@ public enum Equatable: ExtensionMacro {
                         "lhs === rhs"
                     } else {
                         "if lhs === rhs { return true }\n\n"
-                        "return \(raw: properties.lazy.map { "lhs.\($0) == rhs.\($0)" }.joined(separator: " &&\n"))"
+                        "return \(raw: unsafeMarker(for: variables))\(raw: properties.lazy.map { "lhs.\($0) == rhs.\($0)" }.joined(separator: " &&\n"))"
                     }
                 }
             }
@@ -107,6 +107,15 @@ private extension Equatable {
         }
     }
 
+    // Strict memory safety reports every read of a `nonisolated(unsafe)` property, and only the expansion can mark it.
+    static func unsafeMarker(for variables: [VariableDeclSyntax]) -> String {
+        #if canImport(SwiftSyntax602)
+        variables.contains { $0.modifiers.contains(where: \.isNonisolatedUnsafe) } ? "unsafe " : ""
+        #else
+        "" // swift-syntax before 602 parses `unsafe` as an identifier
+        #endif
+    }
+
     static func finalFixIt(for classDecl: ClassDeclSyntax) -> FixIt {
         var finalClassDecl = classDecl
         finalClassDecl.modifiers.append(DeclModifierSyntax(name: .keyword(.final, leadingTrivia: classDecl.classKeyword.leadingTrivia, trailingTrivia: .space)))
@@ -122,6 +131,13 @@ private extension DeclModifierListSyntax {
         contains { modifier in
             keywords.contains { modifier.name.tokenKind == .keyword($0) }
         }
+    }
+}
+
+// MARK: - private
+private extension DeclModifierSyntax {
+    var isNonisolatedUnsafe: Bool {
+        name.tokenKind == .keyword(.nonisolated) && detail?.detail.text == "unsafe"
     }
 }
 

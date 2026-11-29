@@ -88,7 +88,7 @@ final class EquatableTests: XCTestCase {
                         return true
                     }
 
-                    return lhs.id == rhs.id &&
+                    return unsafe lhs.id == rhs.id &&
                     lhs.cache == rhs.cache
                 }
             }

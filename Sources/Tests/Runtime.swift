@@ -25,12 +25,12 @@ struct RuntimeTests {
         #expect(measurement != Measurement(value: .nan))
     }
 
-    @Test func `an actor compares its constant properties`() {
-        let session = Session(id: 1, name: "a")
+    @Test func `an actor compares its nonisolated properties`() {
+        let session = Session(id: 1, cache: 2)
 
-        #expect(session == Session(id: 1, name: "a"))
-        #expect(session != Session(id: 1, name: "b"))
-        #expect(session != Session(id: 2, name: "a"))
+        #expect(session == Session(id: 1, cache: 2))
+        #expect(session != Session(id: 1, cache: 3))
+        #expect(session != Session(id: 2, cache: 2))
     }
 
     // The compiler still asks for `Equatable` when it comes with `Hashable`, so the type gets its `==`.
@@ -71,11 +71,11 @@ private final class Measurement {
 @Equatable
 private actor Session {
     let id: Int
-    let name: String
+    nonisolated(unsafe) var cache: Int
 
-    init(id: Int, name: String) {
+    init(id: Int, cache: Int) {
         self.id = id
-        self.name = name
+        unsafe self.cache = cache
     }
 }
 
